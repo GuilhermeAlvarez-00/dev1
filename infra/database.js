@@ -1,31 +1,35 @@
 import { Client } from "pg";
 
 async function query(queryObj) {
+	let client;
+
+	try {
+		client = await getNewClient();
+		const result = await client.query(queryObj);
+		return result;
+	} catch (error) {
+		console.error(error);
+		throw error;
+	} finally {
+		await client?.end();
+	}
+}
+
+export async function getNewClient() {
 	const client = new Client({
 		host: process.env.POSTGRES_HOST,
 		port: process.env.POSTGRES_PORT,
 		database: process.env.POSTGRES_DB,
 		user: process.env.POSTGRES_USER,
 		password: process.env.POSTGRES_PASSWORD,
-		ssl: process.env.NODE_ENV === "development" ? false : true,
+		ssl: process.env.NODE_ENV === "production" ? true : false,
 	});
 
-	try {
-		await client.connect();
-
-		const result = await client.query(queryObj);
-
-		await client.end();
-
-		return result;
-	} catch (error) {
-		console.error(error);
-		throw error;
-	} finally {
-		await client.end();
-	}
+	await client.connect();
+	return client;
 }
 
 export default {
-	query: query,
+	query,
+	getNewClient,
 };
